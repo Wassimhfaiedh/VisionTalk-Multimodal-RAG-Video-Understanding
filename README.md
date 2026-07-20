@@ -1,6 +1,6 @@
 # 🎥 Vision-Talk
 
-> **Intelligent Video Analysis Platform** — Describe, Search, and Query your video content using multimodal AI.
+> **VisionTalk: Multimodal RAG (Retrieval-Augmented Generation) for Video Understanding** — Describe, Search, and Query your video content using multimodal AI.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python) ![Flask](https://img.shields.io/badge/Flask-2.x-black?logo=flask) ![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20DB-orange) ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -113,7 +113,7 @@ vision-talk/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/vision-talk.git
+git clone https://github.com/Wassimhfaiedh/VisionTalk-Multimodal-RAG-Video-Understanding.git
 cd vision-talk
 
 # 2. Create and activate a virtual environment
@@ -124,11 +124,7 @@ venv\Scripts\activate           # Windows
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Configure environment variables
-cp .env.example .env
-# Edit .env and add your SMTP / model path settings
-
-# 5. Run the application
+# 4. Run the application
 python app.py
 ```
 

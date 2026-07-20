@@ -1,0 +1,10 @@
+Flask
+Flask-SocketIO
+python-socketio
+python-dotenv
+Werkzeug
+opencv-python
+numpy
+requests
+chromadb
+sentence-transformers

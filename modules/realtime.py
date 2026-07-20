@@ -159,51 +159,7 @@ class RealTimeAnalyzer(BaseVideoAnalyzer):
         except Exception:
             return False
 
-    def _open_ffmpeg_pipe(self, out_path: str) -> Optional[subprocess.Popen]:
-        """
-        Open an ffmpeg subprocess that reads raw BGR frames from stdin
-        and encodes them directly to an H.264 MP4 at *out_path*.
-
-        Input format
-        ------------
-        rawvideo, bgr24, size=WxH, rate=_record_fps
-        ffmpeg converts bgr24 -> yuv420p internally before encoding.
-        """
-        w, h = self._frame_size
-        cmd = [
-            'ffmpeg', '-y',
-            # ── input: raw BGR frames from stdin ──────────────────────────────
-            '-f', 'rawvideo',
-            '-vcodec', 'rawvideo',
-            '-pix_fmt', 'bgr24',
-            '-s', f'{w}x{h}',
-            '-r', str(int(self._record_fps)),
-            '-i', 'pipe:0',
-            # ── output: H.264 MP4 ─────────────────────────────────────────────
-            '-vcodec', 'libx264',
-            '-preset', 'veryfast',      
-            '-crf', '23',
-            '-pix_fmt', 'yuv420p',     
-            '-movflags', '+faststart',  
-            '-an',                      
-            out_path
-        ]
-        try:
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,  
-            )
-            print(f"🎞️  ffmpeg pipe opened -> {out_path}")
-            return proc
-        except FileNotFoundError:
-            print("⚠️ ffmpeg not found – recording disabled")
-            return None
-        except Exception as e:
-            print(f"⚠️ ffmpeg pipe error: {e}")
-            return None
-
+    
     def _close_ffmpeg_pipe(self):
         """
         Cleanly close the ffmpeg stdin pipe and wait for encoding to finish.
@@ -374,33 +330,6 @@ class RealTimeAnalyzer(BaseVideoAnalyzer):
             return self._frames_written / self._record_fps
 
     # ============================================================================
-    # MEMORY / DATABASE
-    # ============================================================================
-
-    def _update_memory_video_paths(self):
-        if not self.memory or not self._saved_video_path:
-            return
-        try:
-            collection = self.memory.collection
-            results = collection.get(
-                where={"video_source": self.session_name},
-                include=["metadatas"]
-            )
-            if results and results['ids']:
-                for idx, item_id in enumerate(results['ids']):
-                    meta = results['metadatas'][idx]
-                    meta['video_path'] = self._saved_video_path
-                    collection.update(ids=[item_id], metadatas=[meta])
-                print(f"✅ Updated {len(results['ids'])} DB entries -> "
-                      f"{Path(self._saved_video_path).name}")
-        except Exception as e:
-            print(f"⚠️ DB path update error: {e}")
-
-    def get_saved_video_path(self) -> Optional[str]:
-        """Return path to the saved H.264 MP4 (available after stop())."""
-        return self._saved_video_path
-
-    # ============================================================================
     # BACKGROUND ANALYSIS THREAD
     # ============================================================================
 
@@ -429,60 +358,6 @@ class RealTimeAnalyzer(BaseVideoAnalyzer):
             except Exception as e:
                 print(f"❌ Thread error: {e}")
                 time.sleep(0.1)
-
-    def _analyze_buffer(self, current_time: float):
-        latest_frame = self._frame_buffer.latest()
-        if latest_frame is None:
-            return
-
-        try:
-            caption = self.generate_caption(latest_frame, current_time)
-
-            if caption:
-                video_ts = self._get_video_timestamp()
-
-                caption_data = self.create_caption_data(
-                    caption=caption,
-                    timestamp=current_time,
-                    frame_count=self.processed_count,
-                    video_source=self.session_name,
-                    video_path='webcam_live'
-                )
-
-                caption_data['elapsed_time'] = video_ts
-                caption_data['timestamp_display'] = format_timestamp(video_ts)
-                caption_data['elapsed_seconds'] = video_ts
-                caption_data['timestamp_value'] = video_ts
-
-                self.captions_data.append(caption_data)
-                self.processed_count += 1
-
-                if self.memory:
-                    try:
-                        self.memory.store_caption_realtime(
-                            caption_data,
-                            self.session_name,
-                            'webcam_live'
-                        )
-                    except Exception as e:
-                        print(f"⚠️ DB store error: {e}")
-
-                display = f"[{caption_data['timestamp_display']}] {caption}"
-                self.current_caption = display
-                self.caption_queue.put(display)
-
-                if self.on_new_caption:
-                    self.on_new_caption(caption, caption_data['timestamp_display'])
-
-                print(f"📸 video_ts={video_ts:.1f}s "
-                      f"[{format_timestamp(video_ts)}] | {caption[:60]}...")
-
-            if self.api_error:
-                self.is_running = False
-
-        except Exception as e:
-            print(f"❌ Buffer analysis error: {e}")
-            self.stats['errors'] += 1
 
     # ============================================================================
     # STATUS AND METADATA ACCESSORS

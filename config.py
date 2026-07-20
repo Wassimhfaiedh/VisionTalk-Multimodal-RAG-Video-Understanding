@@ -33,10 +33,7 @@ class Config:
     GEMINI_MODEL = "models/gemini-3-flash-preview"
     MOONDREAM_MODEL = "Moondream-3-Preview"
     
-    NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-    NEMOTRON_MODEL = "nvidia/nemotron-nano-12b-v2-vl"
-    LLAMA_90B_VISION_MODEL = "meta/llama-3.2-90b-vision-instruct"
-    LLAMA_11B_VISION_MODEL = "meta/llama-3.2-11b-vision-instruct"
+ 
     
   
     # ============================================================================

@@ -136,7 +136,7 @@ On first launch, the registration page is accessible to create your account.
 
 ## ⚙️ Environment Variables
 
-Create a `.env` file at the project root (see `.env.example`):
+Create a `.env` file at the project root:
 
 ```env
 SECRET_KEY=change-this-to-a-random-secret-key
